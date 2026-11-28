@@ -192,8 +192,25 @@ const fs = require('fs');
 	clearTimeout(timerId);
 
 	// add a screenshot if it was required
-	if (argv.s && screenShot !== null) {
-		pg.screenshot = screenShot;
+	if (argv.s) {
+		// Take the final screenshot after the box export: the inserted text wrappers may
+		// change the layout slightly (e.g. a <br> in a flex container becomes a separate
+		// flex item), so the screenshot must show the same layout the boxes were measured on.
+		// The initial screenshot is kept as a fallback when the evaluation timed out.
+		if (!pg.error) {
+			try {
+				screenShot = await page.screenshot({
+					type: "png",
+					fullPage: true,
+					encoding: "base64"
+				});
+			} catch (e) {
+				console.error(e);
+			}
+		}
+		if (screenShot !== null) {
+			pg.screenshot = screenShot;
+		}
 	}
 
 	// capture the images if required
