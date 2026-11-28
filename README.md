@@ -1,13 +1,13 @@
 # FitLayout - Puppeteer
 
-(c) 2015-2021 Radek Burget (burgetr@fit.vutbr.cz)
+(c) 2015-2026 Radek Burget (burgetr@fit.vutbr.cz)
 
 
 Puppeteer-based web page renderer backend for FitLayout. It uses [puppeteer](https://pptr.dev/) for driving a built-in Chromium web browser and getting the box representation of the rendered page. This package provides a backend for the FItLayout [Puppeteer renderer](https://github.com/FitLayout/FitLayout/tree/main/fitlayout-render-puppeteer).
 
 ## Requirements
 
-`Node.js` version 14 or greater and `npm` version 6 or later are required for installing the package.
+`Node.js` version 22.12 or greater is required (the current version of puppeteer is distributed as an ES module and requires this Node version).
 
 ## Installation
 
