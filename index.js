@@ -33,7 +33,7 @@ async function scrollDown(page, maxIterations) {
     });
 }
 
-const argv = require('yargs/yargs')(process.argv.slice(2))
+const argv = require('yargs')(process.argv.slice(2))
     .usage('Usage: $0 [options] <url>')
 	//.example('$0 -W 1200 -H 800 http://cssbox.sf.net', '')
 	.strictOptions(true)
