@@ -146,10 +146,16 @@ const fs = require('fs');
 	let lastError = null;
 	const browser = await puppeteer.launch(options);
 	const page = await browser.newPage();
-	//store the last http response
-    page.on('response', async resp => {
-		lastResponse = resp;
-    });
+	//store the last response of the main document (ignoring subresources such as images or favicon
+	//and intermediate redirects); follows client-side navigations (e.g. JS redirects)
+	page.on('response', resp => {
+		const req = resp.request();
+		const status = resp.status();
+		if (req.isNavigationRequest() && resp.frame() === page.mainFrame()
+				&& !(status >= 300 && status < 400 && resp.headers()['location'])) {
+			lastResponse = resp;
+		}
+	});
 	//go to the page
 	try {
 		await page.goto(targetUrl, waitOptions);
