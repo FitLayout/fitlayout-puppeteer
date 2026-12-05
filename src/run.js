@@ -110,6 +110,24 @@ switch (argv.P) {
 
 const puppeteer = require('puppeteer');
 const fs = require('fs');
+const path = require('path');
+
+/**
+ * Returns the absolute paths of the unpacked extensions located in the given folder:
+ * its subfolders (or symlinks to folders) that contain a manifest.json file.
+ * Returns an empty array when the folder does not exist.
+ */
+function findExtensions(extDir) {
+	let entries;
+	try {
+		entries = fs.readdirSync(extDir);
+	} catch (e) {
+		return [];
+	}
+	return entries
+		.map(name => path.join(extDir, name))
+		.filter(p => fs.existsSync(path.join(p, 'manifest.json')));
+}
 
 (async () => {
 
@@ -117,7 +135,6 @@ const fs = require('fs');
 		headless: true,
 		//slowMo: 250,
 		args: [`--window-size=${wwidth},${wheight}`, '--no-sandbox', '--disable-web-security'], //we assume running in docker
-		ignoreDefaultArgs: ['--disable-extensions'], //allow to extensions
 		defaultViewport: null
 	};
 	if (argv.N) {
@@ -127,24 +144,27 @@ const fs = require('fs');
 		options.userDataDir = argv.d;
 	}
 
-	//load extensions from the 'extensions' folder if provided
-	let exts = [];
-	await new Promise(done => fs.readdir('extensions', (err, files) => {
-		if (!err) {
-			for (let file of files) {
-				exts.push('extensions/' + file);
-			} 
-		}
-		done(); 
-	}));
-	if (exts && exts.length > 0) {
-		options.args.push('--load-extension=' + exts.join());
+	//find unpacked extensions in the 'extensions' folder next to this script (if present);
+	//each subfolder containing a manifest.json is considered an extension.
+	//In docker images, this folder is a mounted volume.
+	const exts = findExtensions(path.join(__dirname, 'extensions'));
+	if (exts.length > 0) {
+		options.enableExtensions = true; //installed below after launch
 	}
 
 	//launch the browser
 	let lastResponse = null;
 	let lastError = null;
 	const browser = await puppeteer.launch(options);
+	//install the extensions; an extension that fails to install (e.g. an unsupported
+	//manifest version) is reported to stderr and skipped
+	for (const ext of exts) {
+		try {
+			await browser.installExtension(ext);
+		} catch (e) {
+			process.stderr.write('Could not install extension ' + ext + ': ' + e.message + '\n');
+		}
+	}
 	const page = await browser.newPage();
 	//store the last response of the main document (ignoring subresources such as images or favicon
 	//and intermediate redirects); follows client-side navigations (e.g. JS redirects)

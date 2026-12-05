@@ -12,4 +12,6 @@ tmp/**
 node_modules/
 .sass-cache
 dist/*.map
-extensions*/
+/extensions/*
+!/extensions/fetch-extension.py
+extensions?*/
