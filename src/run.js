@@ -15,7 +15,8 @@ async function scrollDown(page, maxIterations) {
 			let iteration = 0;
 			const distance = window.innerHeight / 2; // div 2 is for scrolling slower and let everything load
             var timer = setInterval(() => {
-                const scrollHeight = document.body.scrollHeight;
+                // the body height misses absolutely positioned content, the document height covers it
+                const scrollHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
                 window.scrollBy({top: distance, left: 0, behavior: 'auto'});
 				totalHeight += distance;
 				iteration++;
