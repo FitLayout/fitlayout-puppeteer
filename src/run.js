@@ -32,6 +32,25 @@ async function scrollDown(page, maxIterations) {
     });
 }
 
+/**
+ * Waits until the page has rendered at least one frame (two animation frames
+ * after the call), or until the timeout (in ms) expires.
+ */
+async function waitForFrame(page, timeout) {
+	let timerId = 0;
+	try {
+		await Promise.race([
+			page.evaluate(() => new Promise(resolve =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve())))),
+			new Promise(resolve => { timerId = setTimeout(resolve, timeout); })
+		]);
+	} catch (e) {
+		console.error(e);
+	} finally {
+		clearTimeout(timerId);
+	}
+}
+
 const argv = require('yargs')(process.argv.slice(2))
     .usage('Usage: $0 [options] <url>')
 	//.example('$0 -W 1200 -H 800 http://cssbox.sf.net', '')
@@ -193,12 +212,23 @@ function findExtensions(extDir) {
 	}
 	//page.on('console', msg => console.log('PAGE LOG:', msg.text() + '\n'));
 
+	// wait until the page has rendered a frame: right after DOMContentLoaded (persistence 0) rendering
+	// may still be blocked (e.g. by a stylesheet); Chrome then reports a 0x0 content size and the
+	// full-page screenshot fails with "Cannot take screenshot with 0 width"
+	await waitForFrame(page, 5000);
+
 	//always take a screenshot in order to get the whole page into the viewport
-	let screenShot = await page.screenshot({
-		type: "png",
-		fullPage: true,
-		encoding: "base64"
-	});
+	//(not fatal: the final screenshot is taken again after the box export)
+	let screenShot = null;
+	try {
+		screenShot = await page.screenshot({
+			type: "png",
+			fullPage: true,
+			encoding: "base64"
+		});
+	} catch (e) {
+		console.error(e);
+	}
 
 	// a task that produces the page tree
 	let pageTask = page.evaluate(() => {
